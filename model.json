@@ -1,0 +1,149 @@
+{
+  "pawpularity": {
+    "n": 9912,
+    "baseline_rmse": 20.591,
+    "gbm_cv_rmse": 20.363,
+    "ridge_cv_rmse": 20.252,
+    "features": [
+      "Subject Focus",
+      "Eyes",
+      "Face",
+      "Near",
+      "Action",
+      "Accessory",
+      "Group",
+      "Collage",
+      "Human",
+      "Occlusion",
+      "Info",
+      "Blur",
+      "is_cat"
+    ],
+    "weights": {
+      "Subject Focus": -0.027,
+      "Eyes": -1.1269,
+      "Face": 2.1526,
+      "Near": 0.3145,
+      "Action": 0.4017,
+      "Accessory": 0.8138,
+      "Group": 1.7555,
+      "Collage": -0.5546,
+      "Human": -0.2495,
+      "Occlusion": -0.4111,
+      "Info": -1.2477,
+      "Blur": -2.4318,
+      "is_cat": -7.6227
+    },
+    "bias": 40.9306,
+    "top_drivers": [
+      [
+        "is_cat",
+        -7.6227
+      ],
+      [
+        "Blur",
+        -2.4318
+      ],
+      [
+        "Face",
+        2.1526
+      ],
+      [
+        "Group",
+        1.7555
+      ],
+      [
+        "Info",
+        -1.2477
+      ],
+      [
+        "Eyes",
+        -1.1269
+      ]
+    ]
+  },
+  "listing_appeal": {
+    "n": 14993,
+    "positive_rate": 0.5027,
+    "gbm_cv_auc": 0.6895,
+    "logreg_cv_auc": 0.6543,
+    "logreg_cv_logloss": 0.6562,
+    "features": [
+      "is_dog",
+      "Age",
+      "age_young",
+      "age_senior",
+      "Gender",
+      "MaturitySize",
+      "FurLength",
+      "vaccinated",
+      "sterilized",
+      "healthy",
+      "Quantity",
+      "log_fee",
+      "fee_free",
+      "PhotoAmt",
+      "VideoAmt",
+      "desc_len",
+      "desc_words",
+      "has_name",
+      "purebred"
+    ],
+    "weights": {
+      "is_dog": -0.07111,
+      "Age": -0.00488,
+      "age_young": 0.75655,
+      "age_senior": 0.40905,
+      "Gender": -0.20333,
+      "MaturitySize": -0.02533,
+      "FurLength": 0.3299,
+      "vaccinated": -0.10137,
+      "sterilized": -0.37655,
+      "healthy": 0.36953,
+      "Quantity": -0.07405,
+      "log_fee": 0.06317,
+      "fee_free": 0.33568,
+      "PhotoAmt": -0.00576,
+      "VideoAmt": -0.0319,
+      "desc_len": 0.00042,
+      "desc_words": -0.00127,
+      "has_name": 0.15226,
+      "purebred": 0.44763
+    },
+    "bias": -1.20862,
+    "top_drivers": [
+      [
+        "age_young",
+        0.75655
+      ],
+      [
+        "purebred",
+        0.44763
+      ],
+      [
+        "age_senior",
+        0.40905
+      ],
+      [
+        "sterilized",
+        -0.37655
+      ],
+      [
+        "healthy",
+        0.36953
+      ],
+      [
+        "fee_free",
+        0.33568
+      ],
+      [
+        "FurLength",
+        0.3299
+      ],
+      [
+        "Gender",
+        -0.20333
+      ]
+    ]
+  }
+}

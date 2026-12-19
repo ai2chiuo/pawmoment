@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PawMoment — prototype</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:880px;margin:24px auto;padding:0 16px;background:#fff8f0;color:#222}
+h1{margin-bottom:4px}.sub{color:#666} .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #ead9c2;border-radius:14px;padding:16px}
+label{display:block;margin:8px 0 2px;font-size:14px}input,select,textarea{width:100%;padding:7px;border:1px solid #ccc;border-radius:8px}
+.chk{display:grid;grid-template-columns:1fr 1fr;font-size:14px}.chk label{margin:4px 0}
+button{background:#e86a17;color:#fff;border:0;padding:11px 18px;border-radius:10px;font-size:16px;cursor:pointer;width:100%;margin-top:14px}
+.score{font-size:40px;font-weight:700;color:#e86a17}.bar{height:10px;background:#f0e2d0;border-radius:5px}.bar>i{display:block;height:100%;background:#e86a17;border-radius:5px}
+#fundcard{border:2px dashed #e86a17;border-radius:14px;padding:16px;background:#fffdf8;white-space:pre-wrap}
+small{color:#777}
+</style></head><body>
+<h1>🐾 PawMoment</h1>
+<p class="sub">Prototype: turn a shelter pet's listing + photo into a shareable micro-fundraising card.
+Models run <b>entirely in your browser</b> (distilled linear weights) — zero inference cost.</p>
+<div class="grid">
+<div class="card">
+<label>Pet name</label><input id="name" value="Milo">
+<label>Type</label><select id="type"><option value="dog">Dog</option><option value="cat">Cat</option></select>
+<label>Age (months)</label><input id="age" type="number" value="4" min="0">
+<label>Gender</label><select id="gender"><option value="1">Male</option><option value="2">Female</option></select>
+<label>Size (1 small – 4 extra large)</label><input id="size" type="number" value="2" min="1" max="4">
+<label>Fur length (1 short – 3 long)</label><input id="fur" type="number" value="1" min="1" max="3">
+<label>Number of photos</label><input id="photos" type="number" value="3" min="0">
+<label>Adoption fee (RM)</label><input id="fee" type="number" value="0" min="0">
+<label>Description</label><textarea id="desc" rows="3">Milo is a playful rescued kitten looking for a loving home.</textarea>
+<div class="chk" id="checks"></div>
+<button onclick="run()">Generate fundraising card</button>
+</div>
+<div>
+<div class="card">
+<div>Photo appeal (Pawpularity model)</div><div class="score" id="paw">–</div>
+<div class="bar"><i id="pawbar" style="width:0%"></i></div>
+<div style="margin-top:12px">P(adopted within 30 days)</div><div class="score" id="prob">–</div>
+<div class="bar"><i id="probbar" style="width:0%"></i></div>
+<p id="tips"></p>
+</div>
+<div id="fundcard" style="margin-top:16px">Your fundraising card will appear here.</div>
+<p><small id="meta"></small></p>
+</div></div>
+<script>
+const MODEL={
+  "pawpularity": {
+    "n": 9912,
+    "baseline_rmse": 20.591,
+    "gbm_cv_rmse": 20.363,
+    "ridge_cv_rmse": 20.252,
+    "features": [
+      "Subject Focus",
+      "Eyes",
+      "Face",
+      "Near",
+      "Action",
+      "Accessory",
+      "Group",
+      "Collage",
+      "Human",
+      "Occlusion",
+      "Info",
+      "Blur",
+      "is_cat"
+    ],
+    "weights": {
+      "Subject Focus": -0.027,
+      "Eyes": -1.1269,
+      "Face": 2.1526,
+      "Near": 0.3145,
+      "Action": 0.4017,
+      "Accessory": 0.8138,
+      "Group": 1.7555,
+      "Collage": -0.5546,
+      "Human": -0.2495,
+      "Occlusion": -0.4111,
+      "Info": -1.2477,
+      "Blur": -2.4318,
+      "is_cat": -7.6227
+    },
+    "bias": 40.9306,
+    "top_drivers": [
+      [
+        "is_cat",
+        -7.6227
+      ],
+      [
+        "Blur",
+        -2.4318
+      ],
+      [
+        "Face",
+        2.1526
+      ],
+      [
+        "Group",
+        1.7555
+      ],
+      [
+        "Info",
+        -1.2477
+      ],
+      [
+        "Eyes",
+        -1.1269
+      ]
+    ]
+  },
+  "listing_appeal": {
+    "n": 14993,
+    "positive_rate": 0.5027,
+    "gbm_cv_auc": 0.6895,
+    "logreg_cv_auc": 0.6543,
+    "logreg_cv_logloss": 0.6562,
+    "features": [
+      "is_dog",
+      "Age",
+      "age_young",
+      "age_senior",
+      "Gender",
+      "MaturitySize",
+      "FurLength",
+      "vaccinated",
+      "sterilized",
+      "healthy",
+      "Quantity",
+      "log_fee",
+      "fee_free",
+      "PhotoAmt",
+      "VideoAmt",
+      "desc_len",
+      "desc_words",
+      "has_name",
+      "purebred"
+    ],
+    "weights": {
+      "is_dog": -0.07111,
+      "Age": -0.00488,
+      "age_young": 0.75655,
+      "age_senior": 0.40905,
+      "Gender": -0.20333,
+      "MaturitySize": -0.02533,
+      "FurLength": 0.3299,
+      "vaccinated": -0.10137,
+      "sterilized": -0.37655,
+      "healthy": 0.36953,
+      "Quantity": -0.07405,
+      "log_fee": 0.06317,
+      "fee_free": 0.33568,
+      "PhotoAmt": -0.00576,
+      "VideoAmt": -0.0319,
+      "desc_len": 0.00042,
+      "desc_words": -0.00127,
+      "has_name": 0.15226,
+      "purebred": 0.44763
+    },
+    "bias": -1.20862,
+    "top_drivers": [
+      [
+        "age_young",
+        0.75655
+      ],
+      [
+        "purebred",
+        0.44763
+      ],
+      [
+        "age_senior",
+        0.40905
+      ],
+      [
+        "sterilized",
+        -0.37655
+      ],
+      [
+        "healthy",
+        0.36953
+      ],
+      [
+        "fee_free",
+        0.33568
+      ],
+      [
+        "FurLength",
+        0.3299
+      ],
+      [
+        "Gender",
+        -0.20333
+      ]
+    ]
+  }
+};
+const PHOTO=[["Subject Focus","Subject in focus"],["Eyes","Eyes visible"],["Face","Face visible"],["Near","Close-up"],["Action","Action shot"],["Accessory","Wearing accessory"],["Group","Group photo"],["Collage","Collage"],["Human","Human in photo"],["Occlusion","Partly occluded"],["Info","Text overlay"],["Blur","Blurry"]];
+document.getElementById('checks').innerHTML=PHOTO.map(([k,l])=>`<label><input type="checkbox" id="ph_${k}" style="width:auto"> ${l}</label>`).join('');
+document.getElementById('meta').textContent=
+ `Validation (5-fold CV): Pawpularity ridge RMSE ${MODEL.pawpularity.ridge_cv_rmse} vs baseline ${MODEL.pawpularity.baseline_rmse} (n=${MODEL.pawpularity.n}); `+
+ `listing-appeal GBM AUC ${MODEL.listing_appeal.gbm_cv_auc}, distilled logreg AUC ${MODEL.listing_appeal.logreg_cv_auc} (n=${MODEL.listing_appeal.n}).`;
+function run(){
+ const v=id=>document.getElementById(id).value;
+ const isDog=v('type')==='dog'?1:0, age=+v('age'), fee=+v('fee'), desc=v('desc');
+ let paw=MODEL.pawpularity.bias;
+ const ph={}; PHOTO.forEach(([k])=>{ph[k]=document.getElementById('ph_'+k).checked?1:0; paw+=MODEL.pawpularity.weights[k]*ph[k];});
+ paw+=MODEL.pawpularity.weights['is_cat']*(isDog?0:1);
+ paw=Math.max(1,Math.min(100,paw));
+ const f={is_dog:isDog,Age:age,age_young:age<=3?1:0,age_senior:age>=60?1:0,Gender:+v('gender'),
+  MaturitySize:+v('size'),FurLength:+v('fur'),vaccinated:1,sterilized:0,healthy:1,Quantity:1,
+  log_fee:Math.log1p(fee),fee_free:fee===0?1:0,PhotoAmt:+v('photos'),VideoAmt:0,
+  desc_len:desc.length,desc_words:desc.split(/\s+/).filter(Boolean).length,
+  has_name:v('name')?1:0,purebred:0};
+ let z=MODEL.listing_appeal.bias;
+ for(const k in f) z+=MODEL.listing_appeal.weights[k]*f[k];
+ const p=1/(1+Math.exp(-z));
+ document.getElementById('paw').textContent=paw.toFixed(0)+' / 100';
+ document.getElementById('pawbar').style.width=paw+'%';
+ document.getElementById('prob').textContent=(p*100).toFixed(0)+'%';
+ document.getElementById('probbar').style.width=(p*100)+'%';
+ const tips=[];
+ if(ph['Blur'])tips.push('Retake without blur (+appeal).');
+ if(!ph['Face'])tips.push('Show the face — face-visible photos score higher.');
+ if(ph['Info'])tips.push('Remove text overlay from the photo.');
+ if(+v('photos')<3)tips.push('Add more photos (aim 3+).');
+ if(desc.length<120)tips.push('Write a longer story (120+ characters).');
+ document.getElementById('tips').innerHTML='<b>Improve this listing:</b><br>'+(tips.join('<br>')||'Looks strong already.');
+ const goal=Math.round((120+(1-p)*380)/10)*10;
+ const ask=p>0.6?5:10;
+ document.getElementById('fundcard').textContent=
+`🐾 ${v('name')} needs a home — and a little help until then.
+
+${desc}
+
+🎯 Care goal: RM${goal} (food + vet check while waiting)
+💛 Micro-gift: RM${ask} — about one teh tarik
+📸 Photo appeal ${paw.toFixed(0)}/100 · Adoption outlook ${(p*100).toFixed(0)}% within 30 days
+
+Share this card: every share puts ${v('name')} in front of a future family.
+#PawMoment #AdoptDontShop #PetFinderMY`;
+}
+run();
+</script></body></html>
